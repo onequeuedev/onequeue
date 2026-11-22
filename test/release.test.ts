@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { findBaseImages, parseBaseImages } from '../src/lib/baseimages.ts';
-import { readDefaultBranch } from '../src/lib/metadata.ts';
+import { buildMetadata, readDefaultBranch } from '../src/lib/metadata.ts';
 import { redactSarif } from '../src/lib/redact/allowlist.ts';
 import { run, type RunDeps } from '../src/run.ts';
 import { DEFAULT_API_URL } from '../src/inputs.ts';
@@ -103,6 +103,23 @@ describe('metadata: defaultBranch, schedule events and coverage gaps', () => {
     const md = uploads()[0]!.json.metadata;
     expect(md).toMatchObject({ eventName: 'schedule', ref: 'refs/heads/trunk', defaultBranch: 'trunk', pullRequest: null });
     expect(uploads()[0]!.json.mode).toBe('upload');
+  });
+  it('sends the branch for a push, and the source branch plus baseRef for a pull request', async () => {
+    expect(await go({}, SCENARIOS.accepted, { event: { repository: { default_branch: 'main' } }, eventName: 'push', ref: 'refs/heads/release/1.2' })).toBe(0);
+    expect(uploads()[0]!.json.metadata).toMatchObject({ branch: 'release/1.2' });
+    expect(uploads()[0]!.json.metadata).not.toHaveProperty('baseRef');
+  });
+  it('baseRef comes from GITHUB_BASE_REF, else the event; tags and junk send neither', () => {
+    const base = { GITHUB_REPOSITORY: 'a/b', GITHUB_REF: 'refs/pull/7/merge', GITHUB_EVENT_NAME: 'pull_request' };
+    const ev = (o: object) => { writeFileSync(join(dir, 'pr.json'), JSON.stringify(o)); return join(dir, 'pr.json'); };
+    const pr = { number: 7, pull_request: { number: 7, head: { ref: 'feature/x' }, base: { ref: 'dev' } } };
+    const a = buildMetadata({ ...base, GITHUB_EVENT_PATH: ev(pr), GITHUB_BASE_REF: 'staging', GITHUB_HEAD_REF: 'feature/x' }, '1.2.0', {});
+    expect(a).toMatchObject({ baseRef: 'staging', branch: 'feature/x' });
+    expect(buildMetadata({ ...base, GITHUB_EVENT_PATH: ev(pr) }, '1.2.0', {})).toMatchObject({ baseRef: 'dev' });
+    const tag = buildMetadata({ GITHUB_REPOSITORY: 'a/b', GITHUB_REF: 'refs/tags/v1' }, '1.2.0', {});
+    expect(tag).not.toHaveProperty('branch');
+    expect(tag).not.toHaveProperty('baseRef');
+    expect(buildMetadata({ ...base, GITHUB_EVENT_PATH: ev(pr), GITHUB_BASE_REF: 'a b;x' }, '1.2.0', {})).toMatchObject({ baseRef: 'dev' });
   });
   it('a schedule run in gate mode is still uploaded with its event name', async () => {
     expect(await go({ mode: 'gate' }, SCENARIOS.pass, { event: { repository: { default_branch: 'main' } }, eventName: 'schedule', ref: 'refs/heads/main' })).toBe(0);

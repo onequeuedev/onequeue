@@ -100,6 +100,8 @@ describe('upload mode', () => {
       ref: 'refs/pull/42/merge',
       eventName: 'pull_request',
       defaultBranch: 'main',
+      branch: 'feat',
+      baseRef: 'main',
       pullRequest: { number: 42, headSha: 'b'.repeat(40), headRef: 'feat', baseRef: 'main' },
       runId: '987',
       runAttempt: '1',

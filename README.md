@@ -321,6 +321,8 @@ The metadata values are illustrative.
     "ref": "refs/pull/42/merge",
     "eventName": "pull_request",
     "defaultBranch": "main",
+    "branch": "feature/login",
+    "baseRef": "main",
     "pullRequest": { "number": 42, "headSha": "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b", "headRef": "feature/login", "baseRef": "main" },
     "runId": "11873465",
     "runAttempt": "1",

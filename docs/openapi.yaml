@@ -259,6 +259,14 @@ components:
           type: string
           description: The repository's default branch, from the GitHub event payload. Absent when the event does not carry it.
           examples: [main]
+        branch:
+          type: string
+          description: The branch this run is for, the pushed or scheduled branch, or a pull request's source branch. Absent for tags and unusual refs.
+          examples: [feature/login]
+        baseRef:
+          type: string
+          description: For pull requests, the branch it merges into (GITHUB_BASE_REF). Absent for other events. Findings of a pull request are compared with this branch.
+          examples: [main]
         pullRequest:
           oneOf:
             - type: 'null'

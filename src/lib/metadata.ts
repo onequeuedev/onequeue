@@ -36,6 +36,10 @@ export interface UploadMetadata {
   eventName: string;
   /** The repository's default branch, from the GitHub event (absent when the event does not carry it). */
   defaultBranch?: string;
+  /** The branch this run is for: the pushed (or scheduled) branch, or a pull request's source branch. Absent for tags and unusual refs. */
+  branch?: string;
+  /** For pull requests: the branch it merges into (GITHUB_BASE_REF). Absent for every other event. */
+  baseRef?: string;
   pullRequest: PullRequestInfo | null;
   runId: string;
   runAttempt: string;
@@ -59,6 +63,25 @@ export function readDefaultBranch(env: NodeJS.ProcessEnv): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** A branch name from the environment, or undefined when it is not a plain branch name. */
+function branchName(v: string | undefined): string | undefined {
+  const b = scrubText(clean(v), { maxLen: 256 });
+  return b !== '' && BRANCH.test(b) && !b.includes('..') ? b : undefined;
+}
+
+/** The branch a push or scheduled run is on (refs/heads/<name>); a pull request run is on its source branch. */
+export function readBranch(env: NodeJS.ProcessEnv, pr: PullRequestInfo | null): string | undefined {
+  if (pr) return branchName(pr.headRef ?? env.GITHUB_HEAD_REF);
+  const m = /^refs\/heads\/(.+)$/.exec(clean(env.GITHUB_REF));
+  return m ? branchName(m[1]) : undefined;
+}
+
+/** The branch a pull request merges into: GITHUB_BASE_REF, else the event payload's base ref. */
+export function readBaseRef(env: NodeJS.ProcessEnv, pr: PullRequestInfo | null): string | undefined {
+  if (!pr) return undefined;
+  return branchName(env.GITHUB_BASE_REF) ?? branchName(pr.baseRef);
 }
 
 export function readPullRequest(env: NodeJS.ProcessEnv): PullRequestInfo | null {
@@ -89,13 +112,18 @@ export function buildMetadata(
   const repository = clean(env.GITHUB_REPOSITORY);
   const runId = clean(env.GITHUB_RUN_ID, 32);
   const server = clean(env.GITHUB_SERVER_URL) || 'https://github.com';
+  const pullRequest = readPullRequest(env);
+  const branch = readBranch(env, pullRequest);
+  const baseRef = readBaseRef(env, pullRequest);
   return {
     repository,
     sha: SHA.test(env.GITHUB_SHA ?? '') ? env.GITHUB_SHA! : '',
     ref: clean(env.GITHUB_REF),
     eventName: clean(env.GITHUB_EVENT_NAME, 64),
     ...(readDefaultBranch(env) ? { defaultBranch: readDefaultBranch(env)! } : {}),
-    pullRequest: readPullRequest(env),
+    ...(branch ? { branch } : {}),
+    ...(baseRef ? { baseRef } : {}),
+    pullRequest,
     runId,
     runAttempt: clean(env.GITHUB_RUN_ATTEMPT, 16),
     runUrl: repository && runId ? `${server}/${repository}/actions/runs/${runId}` : '',
