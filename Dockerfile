@@ -22,7 +22,7 @@ RUN npm run build
 # ---------------------------------------------------------------------------
 # 2. Download and verify scanner binaries
 # ---------------------------------------------------------------------------
-FROM python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df AS scanners
+FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 AS scanners
 ARG TARGETARCH
 ARG TRIVY_VERSION=0.76.1
 ARG TRIVY_SHA256_AMD64=c7cbe3137fb8a48a17574bede3dd6beb16742d1e9772929940fc90082c39d9c0
@@ -52,7 +52,7 @@ RUN case "${TARGETARCH:-amd64}" in \
 # ---------------------------------------------------------------------------
 # 3. Runtime image
 # ---------------------------------------------------------------------------
-FROM python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df
+FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
 ARG TRIVY_VERSION=0.76.1
 ARG GITLEAKS_VERSION=8.30.1
 ARG SEMGREP_VERSION=1.182.1
