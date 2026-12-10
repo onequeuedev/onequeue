@@ -24,8 +24,9 @@
 name: OneQueue Scan
 
 on:
+  workflow_dispatch: # Actions tab -> OneQueue Scan -> Run workflow: scans the branch you pick right away
   push:
-    branches: [main] # your default branch
+    branches: [main, master] # change to your default branch if different, e.g. develop
   pull_request:
   schedule:
     - cron: '0 3 * * *' # every day at 03:00 UTC

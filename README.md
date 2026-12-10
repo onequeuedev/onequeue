@@ -20,8 +20,9 @@ source; see [LICENSE](LICENSE).
 name: OneQueue
 
 on:
+  workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, master] # change to your default branch if different, e.g. develop
   pull_request:
   schedule:
     - cron: '0 3 * * *' # daily, so new vulnerabilities in unchanged code show up
@@ -41,6 +42,10 @@ jobs:
         with:
           api-key: ${{ secrets.ONEQUEUE_API_KEY }}
 ```
+
+After you commit the file, open the Actions tab → OneQueue Scan → Run workflow, to create your first
+scan right away (it scans the default branch, which becomes your baseline). If you skip this, your
+first full scan runs tonight.
 
 `@v1` follows every 1.x release. To pin an exact release instead, use its
 40-character commit SHA (shown on the release page): `onequeuedev/onequeue@<full-commit-sha> # v1.1.0`.
